@@ -140,49 +140,74 @@ Return ONLY valid JSON, with exactly this shape:
 No markdown fences and no extra keys.`;
 
   try {
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify({
-        model: 'gemini-3.6-flash',
-        input: prompt,
-        store: false,
-        generation_config: { max_output_tokens: 1600, thinking_level: 'low' },
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: {
-            type: 'object',
-            properties: {
-              title: { type: 'string' },
-              hook: { type: 'string' },
-              caption: { type: 'string' },
-              hashtags: { type: 'array', items: { type: 'string' } },
-              scenes: {
-                type: 'array',
-                minItems: 4,
-                maxItems: 6,
-                items: {
-                  type: 'object',
-                  properties: {
-                    durationSeconds: { type: 'number' },
-                    visualDirection: { type: 'string' },
-                    onScreenText: { type: 'string' },
-                    narration: { type: 'string' },
+    const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+    let response: Response | undefined;
+
+    for (const model of models) {
+      response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          model,
+          input: prompt,
+          store: false,
+          generation_config: { max_output_tokens: 1600, thinking_level: 'low' },
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: {
+              type: 'object',
+              properties: {
+                title: { type: 'string' },
+                hook: { type: 'string' },
+                caption: { type: 'string' },
+                hashtags: { type: 'array', items: { type: 'string' } },
+                scenes: {
+                  type: 'array',
+                  minItems: 4,
+                  maxItems: 6,
+                  items: {
+                    type: 'object',
+                    properties: {
+                      durationSeconds: { type: 'number' },
+                      visualDirection: { type: 'string' },
+                      onScreenText: { type: 'string' },
+                      narration: { type: 'string' },
+                    },
+                    required: ['durationSeconds', 'visualDirection', 'onScreenText', 'narration'],
                   },
-                  required: ['durationSeconds', 'visualDirection', 'onScreenText', 'narration'],
                 },
               },
+              required: ['title', 'hook', 'caption', 'hashtags', 'scenes'],
             },
-            required: ['title', 'hook', 'caption', 'hashtags', 'scenes'],
           },
-        },
-      }),
-      signal: AbortSignal.timeout(45_000),
-    });
+        }),
+        signal: AbortSignal.timeout(45_000),
+      });
+
+      if (response.ok) break;
+
+      const retryable = response.status === 429 || response.status >= 500;
+      const errorBody = await response.clone().json().catch(() => null) as
+        | { error?: { message?: string } }
+        | null;
+      console.error(`Gemini interaction failed on ${model}:`, response.status, errorBody?.error?.message);
+
+      if (!retryable || model === models[models.length - 1]) break;
+    }
+
+    if (!response?.ok) {
+      const status = response?.status ?? 502;
+      return NextResponse.json(
+        { error: status === 429
+          ? 'AI is receiving too many requests. Please wait a little and try again.'
+          : 'The AI service is temporarily unavailable. Please try again shortly.' },
+        { status: status === 429 ? 429 : 502 },
+      );
+    }
 
     if (!response.ok) {
       const errorBody = await response.json().catch(() => null) as
