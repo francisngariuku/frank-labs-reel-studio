@@ -1,10 +1,12 @@
 // Zustandストア
 import { create } from 'zustand';
 import { ProductData, TemplateType, Scenario, Plot, VideoResolution, VideoAspectRatio } from './types';
-import type { VideoClip } from '@/src/types';
+import type { Subtitle, VideoClip } from '@/src/types';
 
 interface AppState {
   clips: VideoClip[];
+  generatedSubtitles: Subtitle[];
+  setGeneratedSubtitles: (subtitles: Subtitle[]) => void;
   /**
    * Accepts a functional update so the editor can derive from the latest
    * clips without threading a stale array through props.
@@ -38,6 +40,8 @@ interface AppState {
 
 export const useAppStore = create<AppState>((set) => ({
   clips: [],
+  generatedSubtitles: [],
+  setGeneratedSubtitles: (generatedSubtitles) => set({ generatedSubtitles }),
   setClips: (clips) =>
     set((state) => ({
       clips: typeof clips === 'function' ? clips(state.clips) : clips,
@@ -92,6 +96,7 @@ export const useAppStore = create<AppState>((set) => ({
   reset: () =>
     set({
       clips: [],
+      generatedSubtitles: [],
       productData: null,
       selectedTemplate: null,
       scenario: null,
