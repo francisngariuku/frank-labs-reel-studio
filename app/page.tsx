@@ -241,6 +241,15 @@ export default function HomePage() {
               </span>
             </h1>
 
+            <div className="mb-6 flex justify-center">
+              <a
+                href="/create"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-900/30 transition hover:brightness-110"
+              >
+                ✦ Create a Reel with AI
+              </a>
+            </div>
+
             {HAS_GITHUB_URL && (
               <div className="flex items-center justify-center">
                 <a
