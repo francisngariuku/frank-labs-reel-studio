@@ -3,8 +3,8 @@ import { createRateLimiter, getClientIp } from '@/app/api/render/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 90;
 
-// Conservative per-instance quota guard while the app is in its private MVP phase.
 const aiRateLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 5 });
 
 type Scene = {
@@ -24,7 +24,7 @@ type ReelPlan = {
 };
 
 function parsePlan(text: string): ReelPlan | null {
-  const cleaned = text.trim().replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\s*\x60{3}$/i, '');
+  const cleaned = text.trim().replace(/^`{3}(?:json)?\s*/i, '').replace(/\s*`{3}$/, '');
   try {
     const value: unknown = JSON.parse(cleaned);
     if (!value || typeof value !== 'object') return null;
@@ -72,6 +72,74 @@ function parsePlan(text: string): ReelPlan | null {
   }
 }
 
+function makeFallbackPlan(topic: string, duration: number): ReelPlan {
+  const cleanTopic = topic.replace(/[<>]/g, '').trim();
+  const parts = [
+    { visualDirection: 'Start with a bold close-up or a quick visual that makes viewers stop scrolling.', onScreenText: 'Wait — here is the key idea', narration: `Here is something worth knowing about ${cleanTopic}.` },
+    { visualDirection: 'Show the main problem, using a simple example or relevant footage.', onScreenText: 'The problem', narration: `First, understand the challenge and why it matters to your audience.` },
+    { visualDirection: 'Show a practical tip, demonstration, or useful detail related to the topic.', onScreenText: 'A practical solution', narration: `The useful step is to focus on one practical action you can take today.` },
+    { visualDirection: 'Show the positive outcome or a before-and-after style visual.', onScreenText: 'Make it work for you', narration: `Put that idea into action, keep it simple, and learn from the results.` },
+    { visualDirection: 'End with a clean branded frame and a clear call to action.', onScreenText: 'Follow for more', narration: `Save this Reel and follow for more practical ideas about ${cleanTopic}.` },
+  ];
+  const base = Math.floor(duration / parts.length);
+  let remainder = duration - base * parts.length;
+  const scenes = parts.map((part, index) => ({
+    scene: index + 1,
+    durationSeconds: base + (remainder-- > 0 ? 1 : 0),
+    ...part,
+  }));
+  return {
+    title: cleanTopic.length > 80 ? `${cleanTopic.slice(0, 77)}...` : cleanTopic,
+    hook: `Want a clearer way to understand ${cleanTopic}? Start here.`,
+    caption: `${cleanTopic}\n\nHere are a few practical ideas to get started. Which one will you try first? Share your thoughts in the comments and save this for later.`,
+    hashtags: ['#FrankLabs', '#LearnSomething', '#PracticalTips', '#DigitalGrowth'],
+    scenes,
+  };
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function requestGemini(apiKey: string, model: string, prompt: string): Promise<Response> {
+  return fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify({
+      model,
+      input: prompt,
+      store: false,
+      generation_config: { max_output_tokens: 1600, thinking_level: 'low' },
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            title: { type: 'string' },
+            hook: { type: 'string' },
+            caption: { type: 'string' },
+            hashtags: { type: 'array', items: { type: 'string' } },
+            scenes: {
+              type: 'array', minItems: 4, maxItems: 6,
+              items: {
+                type: 'object',
+                properties: {
+                  durationSeconds: { type: 'number' },
+                  visualDirection: { type: 'string' },
+                  onScreenText: { type: 'string' },
+                  narration: { type: 'string' },
+                },
+                required: ['durationSeconds', 'visualDirection', 'onScreenText', 'narration'],
+              },
+            },
+          },
+          required: ['title', 'hook', 'caption', 'hashtags', 'scenes'],
+        },
+      },
+    }),
+    signal: AbortSignal.timeout(20_000),
+  });
+}
+
 export async function POST(request: NextRequest) {
   const rate = aiRateLimiter.check(getClientIp(request));
   if (!rate.allowed) {
@@ -81,21 +149,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return NextResponse.json(
-      { error: 'AI is not connected yet. Add GEMINI_API_KEY in the hosting environment.' },
-      { status: 503 },
-    );
-  }
-
   let body: unknown;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: 'Please send valid JSON.' }, { status: 400 });
   }
-
   if (!body || typeof body !== 'object') {
     return NextResponse.json({ error: 'A Reel topic is required.' }, { status: 400 });
   }
@@ -113,6 +172,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Choose a duration between 12 and 30 seconds.' }, { status: 400 });
   }
 
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return NextResponse.json(
+      { plan: makeFallbackPlan(topic, duration), generationMode: 'template', notice: 'AI is not connected right now, so this editable starter plan was created without AI.' },
+    );
+  }
+
   const prompt = `Create a concise, high-retention short-form video storyboard.
 Topic: ${topic}
 Platform: ${platform}
@@ -121,134 +187,51 @@ Target total duration: ${duration} seconds.
 Audience: general social-media viewers.
 Create 4 to 6 scenes whose durations add up to approximately ${duration} seconds.
 Make the first 2 seconds a strong hook. Use clear, natural language and avoid unsupported factual claims.
-For every scene provide a practical visual direction that can be filmed or represented with a photo/stock-style image, short on-screen text (ideally under 8 words), and spoken narration.
-Return ONLY valid JSON, with exactly this shape:
-{
-  "title": "short working title",
-  "hook": "opening hook",
-  "caption": "engaging post caption with a call to action",
-  "hashtags": ["tag1", "tag2"],
-  "scenes": [
-    {
-      "durationSeconds": 3,
-      "visualDirection": "what should appear on screen",
-      "onScreenText": "short text overlay",
-      "narration": "spoken words for this scene"
+For every scene provide a practical visual direction, short on-screen text, and spoken narration.
+Return ONLY valid JSON with title, hook, caption, hashtags (array), and scenes (array of objects with durationSeconds, visualDirection, onScreenText, narration). No markdown fences.`;
+
+  // Two models, at most three calls total. Retry only transient failures, with
+  // exponential backoff and jitter to avoid hammering an overloaded endpoint.
+  const attempts = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+  let lastStatus = 503;
+  for (let index = 0; index < attempts.length; index++) {
+    if (index > 0) await sleep(800 * (2 ** (index - 1)) + Math.floor(Math.random() * 350));
+    const model = attempts[index];
+    try {
+      const response = await requestGemini(apiKey, model, prompt);
+      if (response.ok) {
+        const result = await response.json() as {
+          steps?: Array<{ type?: string; content?: Array<{ type?: string; text?: string }> }>;
+        };
+        const outputText = result.steps
+          ?.filter((step) => step.type === 'model_output')
+          .flatMap((step) => step.content ?? [])
+          .filter((part) => part.type === 'text')
+          .map((part) => part.text ?? '')
+          .join('\n') ?? '';
+        const plan = parsePlan(outputText);
+        if (plan) return NextResponse.json({ plan, generationMode: 'ai' });
+        console.error(`Gemini returned an invalid Reel plan from ${model}`);
+        lastStatus = 502;
+        continue;
+      }
+
+      lastStatus = response.status;
+      const errorBody = await response.clone().json().catch(() => null) as { error?: { message?: string } } | null;
+      console.error(`Gemini request failed on ${model}:`, response.status, errorBody?.error?.message);
+      const retryable = response.status === 408 || response.status === 429 || response.status >= 500;
+      if (!retryable) break;
+    } catch (error) {
+      lastStatus = 502;
+      console.error(`Gemini request error on ${model}:`, error);
     }
-  ]
-}
-No markdown fences and no extra keys.`;
-
-  try {
-    const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
-    let response: Response | undefined;
-
-    for (const model of models) {
-      response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify({
-          model,
-          input: prompt,
-          store: false,
-          generation_config: { max_output_tokens: 1600, thinking_level: 'low' },
-          response_format: {
-            type: 'text',
-            mime_type: 'application/json',
-            schema: {
-              type: 'object',
-              properties: {
-                title: { type: 'string' },
-                hook: { type: 'string' },
-                caption: { type: 'string' },
-                hashtags: { type: 'array', items: { type: 'string' } },
-                scenes: {
-                  type: 'array',
-                  minItems: 4,
-                  maxItems: 6,
-                  items: {
-                    type: 'object',
-                    properties: {
-                      durationSeconds: { type: 'number' },
-                      visualDirection: { type: 'string' },
-                      onScreenText: { type: 'string' },
-                      narration: { type: 'string' },
-                    },
-                    required: ['durationSeconds', 'visualDirection', 'onScreenText', 'narration'],
-                  },
-                },
-              },
-              required: ['title', 'hook', 'caption', 'hashtags', 'scenes'],
-            },
-          },
-        }),
-        signal: AbortSignal.timeout(45_000),
-      });
-
-      if (response.ok) break;
-
-      const retryable = response.status === 429 || response.status >= 500;
-      const errorBody = await response.clone().json().catch(() => null) as
-        | { error?: { message?: string } }
-        | null;
-      console.error(`Gemini interaction failed on ${model}:`, response.status, errorBody?.error?.message);
-
-      if (!retryable || model === models[models.length - 1]) break;
-    }
-
-    if (!response?.ok) {
-      const status = response?.status ?? 502;
-      return NextResponse.json(
-        { error: status === 429
-          ? 'AI is receiving too many requests. Please wait a little and try again.'
-          : 'The AI service is temporarily unavailable. Please try again shortly.' },
-        { status: status === 429 ? 429 : 502 },
-      );
-    }
-
-    if (!response.ok) {
-      const errorBody = await response.json().catch(() => null) as
-        | { error?: { message?: string } }
-        | null;
-      console.error('Gemini interaction failed:', response.status, errorBody?.error?.message);
-      return NextResponse.json(
-        { error: response.status === 429
-          ? 'AI is receiving too many requests. Please wait a little and try again.'
-          : 'The AI service could not create this Reel plan. Please try again.' },
-        { status: response.status === 429 ? 429 : 502 },
-      );
-    }
-
-    const result = await response.json() as {
-      steps?: Array<{
-        type?: string;
-        content?: Array<{ type?: string; text?: string }>;
-      }>;
-    };
-    const outputText = result.steps
-      ?.filter((step) => step.type === 'model_output')
-      .flatMap((step) => step.content ?? [])
-      .filter((part) => part.type === 'text')
-      .map((part) => part.text ?? '')
-      .join('\\n') ?? '';
-    const plan = parsePlan(outputText);
-
-    if (!plan) {
-      return NextResponse.json(
-        { error: 'The AI returned an incomplete plan. Please generate it once more.' },
-        { status: 502 },
-      );
-    }
-
-    return NextResponse.json({ plan });
-  } catch (error) {
-    console.error('Reel plan generation error:', error);
-    return NextResponse.json(
-      { error: 'Could not reach the AI service. Check the connection and try again.' },
-      { status: 502 },
-    );
   }
+
+  console.warn('Gemini unavailable after retries; returning an editable template storyboard.');
+  return NextResponse.json({
+    plan: makeFallbackPlan(topic, duration),
+    generationMode: 'template',
+    notice: 'Gemini is temporarily unavailable. We created an editable starter storyboard instead, so you can keep working.',
+    upstreamStatus: lastStatus,
+  });
 }
