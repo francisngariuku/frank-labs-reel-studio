@@ -289,3 +289,12 @@ Abekyo Editor stands on the shoulders of:
 - [Remotion](https://www.remotion.dev/) for the video engine
 - The Next.js and React teams
 - next-intl, Zustand, and Tailwind
+
+
+## Gemini AI storyboard generation
+
+The `/create` page generates a short-form storyboard from a topic using Google's Gemini Interactions API. The API route is server-side and expects a private `GEMINI_API_KEY` environment variable. Add the key in your hosting provider's encrypted environment-variable settings; never use a `NEXT_PUBLIC_` variable, place the key in browser code, or commit it to Git.
+
+For a Vercel deployment, add `GEMINI_API_KEY` to the Preview environment first, then redeploy the preview. The generation endpoint currently has a conservative per-instance limit of five requests per hour. This is an MVP safeguard, not a replacement for authentication and a shared rate limiter before a public multi-user launch.
+
+The storyboard generator creates a script and scene directions; it does not yet generate video footage or automatically assemble the storyboard into the editor. Those are the next integration steps.
