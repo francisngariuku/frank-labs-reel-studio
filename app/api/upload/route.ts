@@ -1,107 +1,162 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { writeFile, mkdir } from 'fs/promises';
-import path from 'path';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { detectMediaKind, type MediaKind } from './detect';
-import { sweepUploadsInBackground } from '@/lib/utils/retention';
 import { logError } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// Must stay <= `proxyClientMaxBodySize` in next.config.ts. Next clones the
-// request body for every route covered by a proxy/middleware and *truncates*
-// (does not reject) anything over that limit, which would surface here as an
-// unparseable multipart body rather than the clean 413 below.
-const MAX_FILE_SIZE = 100 * 1024 * 1024;
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const BUCKET = 'reel-assets';
+const SIGNED_URL_TTL_SECONDS = 60 * 60;
 
-/**
- * Extensions the stored filename may carry, keyed by the kind detected from
- * magic bytes. A client extension is honoured only if it appears in the list
- * for its *detected* kind; anything else (notably `.html`, `.svg`, `.js`)
- * falls back to the canonical default.
- *
- * Refining within an already-verified kind is safe — a PNG saved as `.webp`
- * is still served as an image — while `.html` can never survive, so a file
- * under public/ can never be served as a same-origin document.
- */
-const ALLOWED_EXTENSIONS: Record<MediaKind, readonly string[]> = {
-  image: ['.jpg', '.jpeg', '.png', '.gif', '.webp'],
-  audio: ['.mp3', '.wav', '.ogg', '.flac', '.m4a', '.m4b', '.aac'],
-  video: ['.mp4', '.mov', '.webm', '.m4v'],
+const MIME_BY_EXTENSION: Record<string, string> = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.mp4': 'video/mp4',
 };
 
-const DEFAULT_EXTENSION: Record<MediaKind, string> = {
-  image: '.jpg',
-  audio: '.mp3',
-  video: '.mp4',
+const EXTENSIONS_BY_KIND: Record<MediaKind, readonly string[]> = {
+  image: ['.jpg', '.jpeg', '.png', '.webp'],
+  audio: ['.mp3', '.wav'],
+  video: ['.mp4'],
 };
 
-function safeExtension(originalName: string, kind: MediaKind): string {
-  const ext = path.extname(originalName).toLowerCase();
-  return ALLOWED_EXTENSIONS[kind].includes(ext) ? ext : DEFAULT_EXTENSION[kind];
+function jsonError(message: string, status: number) {
+  return NextResponse.json({ error: message }, { status });
+}
+
+function storageHeaders(apiKey: string) {
+  return {
+    apikey: apiKey,
+    Authorization: `Bearer ${apiKey}`,
+  };
 }
 
 export async function POST(request: NextRequest) {
   try {
+    const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/$/, '');
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (!supabaseUrl || !serviceKey) {
+      return jsonError('Storage is not configured for this deployment. Check the server environment variables.', 503);
+    }
+
     const formData = await request.formData();
     const file = formData.get('file');
 
     if (!(file instanceof File)) {
-      return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+      return jsonError('No file provided', 400);
+    }
+
+    if (file.size === 0) {
+      return jsonError('The selected file is empty.', 400);
     }
 
     if (file.size > MAX_FILE_SIZE) {
-      return NextResponse.json({ error: 'File exceeds 100MB limit' }, { status: 413 });
+      return jsonError('File exceeds the 10MB storage limit.', 413);
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const subdir = detectMediaKind(buffer);
-    if (!subdir) {
-      return NextResponse.json(
-        { error: 'Unsupported or unrecognized file content' },
-        { status: 415 }
+    const kind = detectMediaKind(buffer);
+    if (!kind) {
+      return jsonError('Unsupported or unrecognized file content.', 415);
+    }
+
+    const extension = path.extname(file.name).toLowerCase();
+    if (!EXTENSIONS_BY_KIND[kind].includes(extension)) {
+      return jsonError('This file format is not enabled. Use JPG, PNG, WebP, MP3, WAV, or MP4.', 415);
+    }
+
+    const contentType = MIME_BY_EXTENSION[extension];
+    if (!contentType) {
+      return jsonError('Unsupported file format.', 415);
+    }
+
+    const objectPath = `${kind}/${randomUUID()}${extension}`;
+    const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/');
+    const baseUrl = `${supabaseUrl}/storage/v1`;
+    const headers = storageHeaders(serviceKey);
+
+    const uploadResponse = await fetch(`${baseUrl}/object/${BUCKET}/${encodedPath}`, {
+      method: 'POST',
+      headers: {
+        ...headers,
+        'Content-Type': contentType,
+        'Cache-Control': '3600',
+        'x-upsert': 'false',
+      },
+      body: new Uint8Array(buffer),
+      cache: 'no-store',
+    });
+
+    if (!uploadResponse.ok) {
+      const detail = await uploadResponse.text().catch(() => '');
+      logError('[upload] Supabase Storage rejected an upload', {
+        status: uploadResponse.status,
+        detail: detail.slice(0, 500),
+      });
+      return jsonError(
+        uploadResponse.status === 413
+          ? 'File exceeds the storage bucket size limit.'
+          : 'Supabase Storage could not save this file. Check the bucket upload restrictions.',
+        uploadResponse.status === 413 ? 413 : 502,
       );
     }
 
-    // The extension is derived from the *detected* kind, never from file.name.
-    // Everything under public/ is served same-origin, so honouring a client
-    // extension would let `pwn.html` (prefixed with two MPEG sync bytes to pass
-    // detectMediaKind) be stored and served as text/html — stored XSS that
-    // nosniff cannot stop, because the extension really is .html.
-    const stem = path
-      .basename(file.name, path.extname(file.name))
-      .replace(/[^a-zA-Z0-9_-]/g, '_')
-      .slice(0, 100);
-    const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${stem}${safeExtension(file.name, subdir)}`;
-    const saveDir = path.join(process.cwd(), 'public', 'uploads', subdir);
-    const savePath = path.join(saveDir, filename);
+    const signResponse = await fetch(`${baseUrl}/object/sign/${BUCKET}/${encodedPath}`, {
+      method: 'POST',
+      headers: {
+        ...headers,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ expiresIn: SIGNED_URL_TTL_SECONDS }),
+      cache: 'no-store',
+    });
 
-    await mkdir(saveDir, { recursive: true });
-    await writeFile(savePath, buffer);
+    if (!signResponse.ok) {
+      // Remove the uploaded object if signing fails, so we don't leave an
+      // inaccessible orphan in the private bucket.
+      await fetch(`${baseUrl}/object/${BUCKET}/${encodedPath}`, {
+        method: 'DELETE',
+        headers: headers,
+        cache: 'no-store',
+      }).catch(() => undefined);
+      logError('[upload] Supabase Storage could not sign the uploaded object', {
+        status: signResponse.status,
+        detail: (await signResponse.text().catch(() => '')).slice(0, 500),
+      });
+      return jsonError('The file was saved but a secure viewing link could not be created. Please retry.', 502);
+    }
 
-    // Expire old uploads/outputs. Self-throttling, and intentionally not
-    // awaited so it never delays the response.
-    void sweepUploadsInBackground();
+    const signedData = await signResponse.json() as { signedURL?: string };
+    if (!signedData.signedURL) {
+      return jsonError('The file was saved but Storage returned no secure viewing link.', 502);
+    }
+
+    const url = signedData.signedURL.startsWith('http')
+      ? signedData.signedURL
+      : `${baseUrl}${signedData.signedURL.startsWith('/') ? '' : '/'}${signedData.signedURL}`;
 
     return NextResponse.json({
-      url: `/uploads/${subdir}/${filename}`,
-      type: subdir,
-      filename,
+      url,
+      type: kind,
+      filename: path.basename(file.name),
       size: file.size,
+      expiresIn: SIGNED_URL_TTL_SECONDS,
     });
   } catch (err) {
-    // A body larger than `proxyClientMaxBodySize` is truncated upstream rather
-    // than rejected, so formData() throws mid-parse. Report that as a 413 the
-    // client can explain, and keep filesystem paths out of the response.
     const message = err instanceof Error ? err.message : String(err);
     if (/multipart|boundary|malformed|unexpected end/i.test(message)) {
-      return NextResponse.json(
-        { error: `Upload was truncated or malformed. Files must be under ${MAX_FILE_SIZE / (1024 * 1024)}MB.` },
-        { status: 413 },
-      );
+      return jsonError('The upload request was incomplete. Please try again with a file under 10MB.', 400);
     }
-    const errorId = Math.random().toString(36).slice(2, 10);
+    const errorId = randomUUID().slice(0, 8);
     logError(`[upload:${errorId}] upload failed`, err);
-    return NextResponse.json({ error: `Upload failed. Reference: ${errorId}` }, { status: 500 });
+    return jsonError(`Upload failed. Reference: ${errorId}`, 500);
   }
 }
