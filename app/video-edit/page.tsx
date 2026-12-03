@@ -33,6 +33,8 @@ export default function VideoEditPage() {
   const clips = useAppStore((s) => s.clips);
   const setClips = useAppStore((s) => s.setClips);
   const productData = useAppStore((s) => s.productData);
+  const generatedSubtitles = useAppStore((s) => s.generatedSubtitles);
+  const setGeneratedSubtitles = useAppStore((s) => s.setGeneratedSubtitles);
   const videoResolution = useAppStore((s) => s.videoResolution);
   const videoAspectRatio = useAppStore((s) => s.videoAspectRatio);
   const videoTempo = useAppStore((s) => s.videoTempo);
@@ -45,7 +47,7 @@ export default function VideoEditPage() {
   const setVideoUrl = useAppStore((s) => s.setVideoUrl);
 
   const [mounted, setMounted] = useState(false);
-  const [subtitles, setSubtitles] = useState<Subtitle[]>([]);
+  const [subtitles, setSubtitles] = useState<Subtitle[]>(generatedSubtitles);
   const [rendering, setRendering] = useState(false);
   const [renderStatus, setRenderStatus] = useState<RenderStatus>({
     phase: 'idle',
@@ -76,6 +78,7 @@ export default function VideoEditPage() {
   const handleExport = async (exportResolution: VideoResolution, payload: ExportPayload) => {
     const { subtitles: exportSubtitles, bgmStartTime, bgmEndTime } = payload;
     setSubtitles(exportSubtitles);
+    setGeneratedSubtitles(exportSubtitles);
     setRendering(true);
     setRenderError(null);
     setRenderStatus({
@@ -180,6 +183,7 @@ export default function VideoEditPage() {
 
   const handleSaveDraft = async (subs: Subtitle[]) => {
     setSubtitles(subs);
+    setGeneratedSubtitles(subs);
   };
 
   if (!mounted) {
