@@ -79,7 +79,6 @@ export default function CreateReelPage() {
   function openInEditor() {
     if (!plan || plan.scenes.length === 0) return;
 
-    let elapsed = 0;
     const clips: VideoClip[] = plan.scenes.map((scene, index) => {
       const duration = Math.max(1, Number(scene.durationSeconds) || 3);
       const clip: VideoClip = {
@@ -94,22 +93,19 @@ export default function CreateReelPage() {
         transitionType: index === 0 ? 'none' : 'fade',
         transitionDuration: 0.4,
       };
-      elapsed += duration;
       return clip;
     });
 
-    let startTime = 0;
-    const subtitles: Subtitle[] = plan.scenes
-      .filter((scene) => scene.onScreenText?.trim())
-      .map((scene, index) => {
-        const start = startTime;
-        const end = start + Math.max(1, Number(scene.durationSeconds) || 3);
-        startTime = end;
-        return {
+    const subtitles: Subtitle[] = [];
+    let subtitleCursor = 0;
+    plan.scenes.forEach((scene, index) => {
+      const duration = Math.max(1, Number(scene.durationSeconds) || 3);
+      if (scene.onScreenText?.trim()) {
+        subtitles.push({
           id: `ai-scene-${index + 1}`,
           text: scene.onScreenText.trim(),
-          startTime: start,
-          endTime: end,
+          startTime: subtitleCursor,
+          endTime: subtitleCursor + duration,
           position: 'bottom',
           fontSize: 5,
           color: '#ffffff',
@@ -117,8 +113,10 @@ export default function CreateReelPage() {
           align: 'center',
           fontWeight: 800,
           textShadow: '0 2px 8px rgba(0,0,0,0.8)',
-        };
-      });
+        });
+      }
+      subtitleCursor += duration;
+    });
 
     setClips(clips);
     setGeneratedSubtitles(subtitles);
