@@ -40,7 +40,7 @@ const baseUrl = getBaseUrl();
 
 const APP_NAME = "Frank Labs Reel Studio";
 const APP_DESCRIPTION_EN = "Create polished short-form videos faster. Turn your images and ideas into editable Reels with captions, music, and MP4 export.";
-const APP_DESCRIPTION_JA = "Remotionベースのオープンソース動画編集エディタ。画像と音声をアップロードし、クリップ配置・字幕・BGM編集を行い、動画として書き出せます。";
+const APP_DESCRIPTION_JA = "アイデアや画像から、字幕や音楽を加えた編集可能なショート動画をすばやく作成し、MP4で書き出せます。";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
