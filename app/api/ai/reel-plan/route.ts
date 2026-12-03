@@ -138,6 +138,36 @@ No markdown fences and no extra keys.`;
         model: 'gemini-3.6-flash',
         input: prompt,
         store: false,
+        generation_config: { max_output_tokens: 1600, thinking_level: 'low' },
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              title: { type: 'string' },
+              hook: { type: 'string' },
+              caption: { type: 'string' },
+              hashtags: { type: 'array', items: { type: 'string' } },
+              scenes: {
+                type: 'array',
+                minItems: 4,
+                maxItems: 6,
+                items: {
+                  type: 'object',
+                  properties: {
+                    durationSeconds: { type: 'number' },
+                    visualDirection: { type: 'string' },
+                    onScreenText: { type: 'string' },
+                    narration: { type: 'string' },
+                  },
+                  required: ['durationSeconds', 'visualDirection', 'onScreenText', 'narration'],
+                },
+              },
+            },
+            required: ['title', 'hook', 'caption', 'hashtags', 'scenes'],
+          },
+        },
       }),
       signal: AbortSignal.timeout(45_000),
     });
