@@ -186,12 +186,17 @@ No markdown fences and no extra keys.`;
     }
 
     const result = await response.json() as {
-      output_text?: string;
-      outputs?: Array<{ type?: string; text?: string }>;
+      steps?: Array<{
+        type?: string;
+        content?: Array<{ type?: string; text?: string }>;
+      }>;
     };
-    const outputText = result.output_text ??
-      result.outputs?.filter((part) => part.type === 'text').map((part) => part.text ?? '').join('\n') ??
-      '';
+    const outputText = result.steps
+      ?.filter((step) => step.type === 'model_output')
+      .flatMap((step) => step.content ?? [])
+      .filter((part) => part.type === 'text')
+      .map((part) => part.text ?? '')
+      .join('\\n') ?? '';
     const plan = parsePlan(outputText);
 
     if (!plan) {
