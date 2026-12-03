@@ -60,15 +60,15 @@ function DragOverlay({ visible, label, hint }: { visible: boolean; label: string
         visible ? 'opacity-100' : 'opacity-0'
       }`}
     >
-      <div className="absolute inset-0 bg-indigo-950/80 backdrop-blur-sm" />
-      <div className="absolute inset-6 rounded-3xl border-2 border-dashed border-indigo-400/60" />
+      <div className="absolute inset-0 bg-blue-950/80 backdrop-blur-sm" />
+      <div className="absolute inset-6 rounded-3xl border-2 border-dashed border-blue-400/60" />
       <div className="relative h-full flex items-center justify-center">
         <div className="text-center">
-          <div className="mx-auto mb-6 w-24 h-24 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center animate-pulse">
-            <IconUpload className="w-10 h-10 text-indigo-200" />
+          <div className="mx-auto mb-6 w-24 h-24 rounded-2xl bg-blue-500/20 border border-blue-400/40 flex items-center justify-center animate-pulse">
+            <IconUpload className="w-10 h-10 text-blue-200" />
           </div>
           <div className="text-2xl font-semibold text-white">{label}</div>
-          <div className="mt-2 text-sm text-indigo-300">{hint}</div>
+          <div className="mt-2 text-sm text-blue-300">{hint}</div>
         </div>
       </div>
     </div>
@@ -197,21 +197,21 @@ export default function HomePage() {
       <main className="relative min-h-screen overflow-hidden bg-gradient-to-br from-[#0a0a0a] via-[#121214] to-[#0d0d0d] text-white">
         {/* --- decorative background (5 pulse blurs + subtle grid) --- */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute top-0 left-1/4 h-[500px] w-[500px] rounded-full bg-gradient-to-br from-indigo-500/15 via-purple-500/10 to-transparent blur-3xl animate-pulse" />
+          <div className="absolute top-0 left-1/4 h-[500px] w-[500px] rounded-full bg-gradient-to-br from-blue-500/15 via-cyan-500/10 to-transparent blur-3xl animate-pulse" />
           <div
-            className="absolute bottom-0 right-1/4 h-[500px] w-[500px] rounded-full bg-gradient-to-tl from-purple-500/15 via-pink-500/10 to-transparent blur-3xl animate-pulse"
+            className="absolute bottom-0 right-1/4 h-[500px] w-[500px] rounded-full bg-gradient-to-tl from-cyan-500/15 via-sky-500/10 to-transparent blur-3xl animate-pulse"
             style={{ animationDelay: '1.5s' }}
           />
           <div
-            className="absolute top-1/2 left-1/2 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-br from-pink-500/8 via-orange-500/5 to-transparent blur-3xl animate-pulse"
+            className="absolute top-1/2 left-1/2 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-br from-sky-500/8 via-blue-500/5 to-transparent blur-3xl animate-pulse"
             style={{ animationDelay: '3s' }}
           />
           <div
-            className="absolute top-20 right-20 h-72 w-72 rounded-full bg-indigo-400/5 blur-2xl animate-pulse"
+            className="absolute top-20 right-20 h-72 w-72 rounded-full bg-blue-400/5 blur-2xl animate-pulse"
             style={{ animationDelay: '0.5s' }}
           />
           <div
-            className="absolute bottom-20 left-20 h-72 w-72 rounded-full bg-purple-400/5 blur-2xl animate-pulse"
+            className="absolute bottom-20 left-20 h-72 w-72 rounded-full bg-cyan-400/5 blur-2xl animate-pulse"
             style={{ animationDelay: '2.5s' }}
           />
           <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff08_1px,transparent_1px),linear-gradient(to_bottom,#ffffff08_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_80%_50%_at_50%_0%,#000_70%,transparent_110%)]" />
@@ -222,12 +222,12 @@ export default function HomePage() {
           <section
             className={`mb-16 text-center transition-all duration-1000 ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}
           >
-            <div className="inline-flex items-center gap-2.5 rounded-full border border-indigo-500/20 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 px-5 py-2.5 text-sm font-medium text-indigo-300 shadow-lg shadow-indigo-500/10 backdrop-blur-md transition-all duration-300 hover:scale-105 hover:shadow-indigo-500/20 mb-10">
+            <div className="inline-flex items-center gap-2.5 rounded-full border border-blue-500/20 bg-gradient-to-r from-blue-500/10 via-cyan-500/10 to-sky-500/10 px-5 py-2.5 text-sm font-medium text-blue-300 shadow-lg shadow-blue-500/10 backdrop-blur-md transition-all duration-300 hover:scale-105 hover:shadow-blue-500/20 mb-10">
               <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-indigo-400 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-indigo-500" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-blue-500" />
               </span>
-              <span className="bg-gradient-to-r from-indigo-200 to-purple-200 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-blue-200 to-cyan-200 bg-clip-text text-transparent">
                 {t('heroBadge')}
               </span>
             </div>
@@ -236,7 +236,7 @@ export default function HomePage() {
               <span className="block mb-2 text-white drop-shadow-2xl">
                 {t('heroTitleLine1')}
               </span>
-              <span className="block animate-gradient bg-gradient-to-r from-indigo-400 via-purple-400 via-pink-400 to-orange-400 bg-[length:200%_auto] bg-clip-text text-transparent">
+              <span className="block animate-gradient bg-gradient-to-r from-blue-400 via-cyan-400 via-sky-400 to-blue-400 bg-[length:200%_auto] bg-clip-text text-transparent">
                 {t('heroTitleLine2')}
               </span>
             </h1>
@@ -271,21 +271,21 @@ export default function HomePage() {
           >
             <div className="relative mx-auto max-w-5xl">
               {/* pulsing glow border */}
-              <div className="absolute -inset-1 rounded-3xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 opacity-20 blur-xl animate-pulse" />
+              <div className="absolute -inset-1 rounded-3xl bg-gradient-to-r from-blue-600 via-cyan-600 to-sky-600 opacity-20 blur-xl animate-pulse" />
 
               <div className="relative rounded-3xl border border-white/15 bg-gradient-to-br from-white/[0.05] via-white/[0.03] to-white/[0.01] p-6 shadow-2xl backdrop-blur-2xl transition-all duration-500 hover:border-white/25 hover:shadow-[0_20px_60px_rgba(99,102,241,0.28)] sm:p-8 lg:p-10">
                 {/* headline inside the card */}
                 <div className="mb-6 flex items-center gap-3">
-                  <IconImageStack className="h-5 w-5 text-indigo-300" />
+                  <IconImageStack className="h-5 w-5 text-blue-300" />
                   <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-300">
                     {t('uploadHeroTitle')}
                   </h2>
                 </div>
 
                 {uploading ? (
-                  <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-indigo-400/30 bg-indigo-500/5 px-6 py-16 text-center">
-                    <span className="h-10 w-10 rounded-full border-[3px] border-indigo-300/30 border-t-indigo-300 animate-spin" />
-                    <div className="text-sm font-medium text-indigo-100">
+                  <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-blue-400/30 bg-blue-500/5 px-6 py-16 text-center">
+                    <span className="h-10 w-10 rounded-full border-[3px] border-blue-300/30 border-t-blue-300 animate-spin" />
+                    <div className="text-sm font-medium text-blue-100">
                       {uploadProgress || t('uploading')}
                     </div>
                   </div>
@@ -294,11 +294,11 @@ export default function HomePage() {
                     <button
                       type="button"
                       onClick={() => imageInputRef.current?.click()}
-                      className="group relative block w-full cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-12 text-center transition hover:border-indigo-400/40 hover:bg-white/[0.06]"
+                      className="group relative block w-full cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-12 text-center transition hover:border-blue-400/40 hover:bg-white/[0.06]"
                     >
-                      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-400/40 to-transparent opacity-0 transition group-hover:opacity-100" />
-                      <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-indigo-500/25 to-purple-500/25 transition group-hover:scale-110">
-                        <IconUpload className="h-7 w-7 text-indigo-200" />
+                      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/40 to-transparent opacity-0 transition group-hover:opacity-100" />
+                      <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-blue-500/25 to-cyan-500/25 transition group-hover:scale-110">
+                        <IconUpload className="h-7 w-7 text-blue-200" />
                       </div>
                       <div className="text-base font-semibold text-gray-100">
                         {t('uploadImages')}
