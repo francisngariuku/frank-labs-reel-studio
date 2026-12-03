@@ -14,8 +14,8 @@
     "ok": "OK"
   },
   "home": {
-    "title": "Abekyo Editor",
-    "tagline": "Drop in your media. Edit in the next screen.",
+    "title": "Frank Labs Reel Studio",
+    "tagline": "Turn your ideas and images into ready-to-edit Reels.",
     "uploadImages": "Click to select images or videos",
     "uploadImagesHint": "JPG / PNG / WebP / GIF / MP4 / MOV / WebM · up to 100MB each",
     "uploading": "Uploading...",
@@ -23,23 +23,23 @@
     "errors": {
       "noImages": "Please select at least one image or video."
     },
-    "heroBadge": "Open-source video editor",
+    "heroBadge": "AI-assisted short-form video studio",
     "uploadHeroTitle": "Upload media",
     "uploadHeroHint": "Drag & drop, or click",
     "dropOverlayTitle": "Drop to add",
     "dropOverlayHint": "Each file becomes a clip",
-    "heroTitleLine1": "Video editing",
-    "heroTitleLine2": "in your browser",
+    "heroTitleLine1": "Create Reels",
+    "heroTitleLine2": "without the busywork",
     "ctaGithub": "View on GitHub",
     "footerLicense": "MIT License",
-    "footerCopyright": "© 2026 Opportunity Inc.",
+    "footerCopyright": "© 2026 Frank Labs. Built on an MIT-licensed open-source editor.",
     "footerGithub": "GitHub",
     "footerReadme": "README",
     "highlights": [
-      "No sign-up required",
-      "No cloud lock-in",
-      "Your media stays local",
-      "MIT licensed"
+      "AI-assisted video workflow",
+      "Edit before you export",
+      "Vertical videos for social media",
+      "Built by Frank Labs"
     ]
   },
   "editor": {
