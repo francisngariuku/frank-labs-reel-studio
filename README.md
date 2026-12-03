@@ -1,13 +1,17 @@
-# Abekyo Editor
+# Frank Labs Reel Studio
 
 [日本語版 / Japanese](./README.ja.md)
 
 [![CI](https://github.com/abekyo/abekyo-editor/actions/workflows/ci.yml/badge.svg)](https://github.com/abekyo/abekyo-editor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-An open-source, self-hosted video editor **and scriptable rendering pipeline** built on top of [Remotion](https://www.remotion.dev/) and Next.js. Edit in the browser — timeline, subtitles, BGM, export to MP4 — or skip the UI entirely: every project is a plain JSON document with a published schema, so a script, a CI job, or an AI agent can generate the timeline and POST it to your server for an MP4. Either way, rendering happens on hardware you control and media never leaves it.
+Frank Labs Reel Studio is an AI-assisted short-form video creation workspace built on the open-source [Abekyo Editor](https://github.com/abekyo/abekyo-editor), [Remotion](https://www.remotion.dev/), and Next.js. It is designed to help creators turn ideas and supplied media into editable vertical videos, then export MP4s. Edit in the browser — timeline, subtitles, BGM, export to MP4 — or skip the UI entirely: every project is a plain JSON document with a published schema, so a script, a CI job, or an AI agent can generate the timeline and POST it to your server for an MP4. Either way, rendering happens on hardware you control and media never leaves it.
 
 AI tools are getting good at deciding *what* a video should be. Abekyo is the layer that deterministically *executes* that decision — and the human touch-up editor for the last 10% a model gets wrong.
+
+## About this Frank Labs fork
+
+This project is a customised fork of [abekyo/abekyo-editor](https://github.com/abekyo/abekyo-editor). The upstream editor and rendering engine remain credited to their original authors and are distributed under the MIT License. The original `LICENSE` file is retained. Frank Labs-specific branding and workflow changes are maintained in this fork.
 
 ## Highlights
 
@@ -31,8 +35,8 @@ AI tools are getting good at deciding *what* a video should be. Abekyo is the la
 ## Quick start
 
 ```bash
-git clone https://github.com/<your-fork>/Abekyo-editor.git
-cd Abekyo-editor
+git clone https://github.com/francisngariuku/frank-labs-reel-studio.git
+cd frank-labs-reel-studio
 npm install
 npm run dev
 ```
