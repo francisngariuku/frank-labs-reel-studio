@@ -88,7 +88,7 @@ export default function CreateReelPage() {
           <p className="mb-2 text-xs font-semibold uppercase tracking-[0.24em] text-cyan-300">Frank Labs AI Studio</p>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Create your next Reel</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
-            Give Gemini a topic. Get a ready-to-edit storyboard with a hook, scene directions,
+            Give the AI a topic. Get a ready-to-edit storyboard with a hook, scene directions,
             on-screen text, narration and a social caption.
           </p>
         </header>
