@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createRateLimiter, getClientIp } from '@/app/api/render/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+// Conservative per-instance quota guard while the app is in its private MVP phase.
+const aiRateLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 5 });
 
 type Scene = {
   scene: number;
@@ -69,6 +73,14 @@ function parsePlan(text: string): ReelPlan | null {
 }
 
 export async function POST(request: NextRequest) {
+  const rate = aiRateLimiter.check(getClientIp(request));
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: 'You have reached the current AI generation limit. Please try again later.' },
+      { status: 429, headers: { 'Retry-After': String(rate.retryAfterSec) } },
+    );
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
