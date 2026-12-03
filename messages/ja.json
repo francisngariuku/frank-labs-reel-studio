@@ -14,8 +14,8 @@
     "ok": "OK"
   },
   "home": {
-    "title": "Abekyo Editor",
-    "tagline": "素材を入れて、編集画面へ。",
+    "title": "Frank Labs Reel Studio",
+    "tagline": "アイデアと画像から、編集できるリール動画をすばやく作成。",
     "uploadImages": "クリックして画像・動画を選択",
     "uploadImagesHint": "JPG / PNG / WebP / GIF / MP4 / MOV / WebM · 最大100MB",
     "uploading": "アップロード中...",
@@ -23,23 +23,23 @@
     "errors": {
       "noImages": "画像または動画を1つ以上選択してください。"
     },
-    "heroBadge": "オープンソース動画エディタ",
+    "heroBadge": "AI支援ショート動画スタジオ",
     "uploadHeroTitle": "メディアをアップロード",
     "uploadHeroHint": "ドラッグ＆ドロップ、またはクリック",
     "dropOverlayTitle": "ドロップで追加",
     "dropOverlayHint": "ファイル1つにつき1クリップ",
-    "heroTitleLine1": "動画編集を",
-    "heroTitleLine2": "ブラウザで",
+    "heroTitleLine1": "リール動画を作成",
+    "heroTitleLine2": "手間をかけずに",
     "ctaGithub": "GitHubで見る",
     "footerLicense": "MITライセンス",
-    "footerCopyright": "© 2026 Opportunity Inc.",
+    "footerCopyright": "© 2026 Frank Labs. MITライセンスのオープンソースエディタを基盤に構築。",
     "footerGithub": "GitHub",
     "footerReadme": "README",
     "highlights": [
-      "サインアップ不要",
-      "クラウドロックインなし",
-      "メディアはローカルに留まる",
-      "MITライセンス"
+      "AI支援の動画制作ワークフロー",
+      "書き出し前に編集可能",
+      "SNS向け縦型動画",
+      "Frank Labsが開発"
     ]
   },
   "editor": {
