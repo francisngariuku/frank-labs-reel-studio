@@ -1,16 +1,16 @@
 {
-  "name": "abekyo-editor",
+  "name": "frank-labs-reel-studio",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "author": "Opportunity Inc. <info@opport.jp>",
+  "author": "Frank Labs <frankcraftstudio@gmail.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/abekyo/abekyo-editor.git"
+    "url": "git+https://github.com/francisngariuku/frank-labs-reel-studio.git"
   },
-  "homepage": "https://github.com/abekyo/abekyo-editor#readme",
+  "homepage": "https://github.com/francisngariuku/frank-labs-reel-studio#readme",
   "bugs": {
-    "url": "https://github.com/abekyo/abekyo-editor/issues"
+    "url": "https://github.com/francisngariuku/frank-labs-reel-studio/issues"
   },
   "scripts": {
     "dev": "next dev",
