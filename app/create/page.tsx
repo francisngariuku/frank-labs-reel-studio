@@ -27,6 +27,7 @@ export default function CreateReelPage() {
   const [plan, setPlan] = useState<ReelPlan | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [generationNotice, setGenerationNotice] = useState('');
 
   async function generate() {
     if (topic.trim().length < 3) {
@@ -37,6 +38,7 @@ export default function CreateReelPage() {
     setLoading(true);
     setError('');
     setPlan(null);
+    setGenerationNotice('');
 
     try {
       const response = await fetch('/api/ai/reel-plan', {
@@ -44,11 +46,12 @@ export default function CreateReelPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ topic: topic.trim(), tone, platform, duration: Number(duration) }),
       });
-      const data = await response.json() as { plan?: ReelPlan; error?: string };
+      const data = await response.json() as { plan?: ReelPlan; error?: string; generationMode?: 'ai' | 'template'; notice?: string };
       if (!response.ok || !data.plan) {
         throw new Error(data.error || 'Could not generate the storyboard.');
       }
       setPlan(data.plan);
+      setGenerationNotice(data.notice || (data.generationMode === 'template' ? 'Starter template — AI was unavailable.' : ''));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
     } finally {
@@ -147,6 +150,7 @@ export default function CreateReelPage() {
 
         {plan && (
           <section className="mt-8 space-y-5">
+            {generationNotice && <p role="status" className="rounded-xl border border-amber-400/30 bg-amber-950/30 p-4 text-sm leading-6 text-amber-100">{generationNotice}</p>}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-cyan-300">Your storyboard</p>
