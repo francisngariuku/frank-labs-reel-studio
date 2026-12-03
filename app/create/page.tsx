@@ -2,6 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useAppStore } from '@/lib/store';
+import type { Subtitle, VideoClip } from '@/src/types';
 
 type Scene = {
   scene: number;
@@ -20,6 +23,12 @@ type ReelPlan = {
 };
 
 export default function CreateReelPage() {
+  const router = useRouter();
+  const setClips = useAppStore((state) => state.setClips);
+  const setGeneratedSubtitles = useAppStore((state) => state.setGeneratedSubtitles);
+  const setProductData = useAppStore((state) => state.setProductData);
+  const setVideoAspectRatio = useAppStore((state) => state.setVideoAspectRatio);
+  const setVideoResolution = useAppStore((state) => state.setVideoResolution);
   const [topic, setTopic] = useState('');
   const [tone, setTone] = useState('energetic and engaging');
   const [platform, setPlatform] = useState('Instagram Reels');
@@ -65,6 +74,63 @@ export default function CreateReelPage() {
     } catch {
       setError('Copy was blocked by your browser. You can select the text and copy it manually.');
     }
+  }
+
+  function openInEditor() {
+    if (!plan || plan.scenes.length === 0) return;
+
+    let elapsed = 0;
+    const clips: VideoClip[] = plan.scenes.map((scene, index) => {
+      const duration = Math.max(1, Number(scene.durationSeconds) || 3);
+      const clip: VideoClip = {
+        plotName: `Scene ${scene.scene || index + 1}`,
+        text: scene.narration || scene.visualDirection || '',
+        imageUrl: null,
+        audioUrl: '',
+        duration,
+        index,
+        totalClips: plan.scenes.length,
+        imageEffect: 'zoom',
+        transitionType: index === 0 ? 'none' : 'fade',
+        transitionDuration: 0.4,
+      };
+      elapsed += duration;
+      return clip;
+    });
+
+    let startTime = 0;
+    const subtitles: Subtitle[] = plan.scenes
+      .filter((scene) => scene.onScreenText?.trim())
+      .map((scene, index) => {
+        const start = startTime;
+        const end = start + Math.max(1, Number(scene.durationSeconds) || 3);
+        startTime = end;
+        return {
+          id: `ai-scene-${index + 1}`,
+          text: scene.onScreenText.trim(),
+          startTime: start,
+          endTime: end,
+          position: 'bottom',
+          fontSize: 5,
+          color: '#ffffff',
+          backgroundColor: 'rgba(5, 12, 28, 0.72)',
+          align: 'center',
+          fontWeight: 800,
+          textShadow: '0 2px 8px rgba(0,0,0,0.8)',
+        };
+      });
+
+    setClips(clips);
+    setGeneratedSubtitles(subtitles);
+    setProductData({
+      name: plan.title || topic.trim(),
+      description: plan.caption || '',
+      images: [],
+      reviews: [],
+    });
+    setVideoAspectRatio('9:16');
+    setVideoResolution('720p');
+    router.push('/video-edit');
   }
 
   const fullStoryboard = plan
@@ -156,10 +222,16 @@ export default function CreateReelPage() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-cyan-300">Your storyboard</p>
                 <h2 className="mt-1 text-2xl font-bold">{plan.title}</h2>
               </div>
-              <button onClick={() => void copyText(fullStoryboard)} className="rounded-lg border border-cyan-400/40 px-4 py-2 text-sm font-semibold text-cyan-200 hover:bg-cyan-400/10">
-                Copy full plan
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => void copyText(fullStoryboard)} className="rounded-lg border border-cyan-400/40 px-4 py-2 text-sm font-semibold text-cyan-200 hover:bg-cyan-400/10">
+                  Copy full plan
+                </button>
+                <button onClick={openInEditor} className="rounded-lg bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-bold text-white hover:brightness-110">
+                  Open in video editor →
+                </button>
+              </div>
             </div>
+            <p className="text-xs leading-5 text-amber-200/90">This creates an editable vertical timeline with scene text and timing. Visual footage and voice narration are not generated yet.</p>
 
             <div className="rounded-xl border border-cyan-400/20 bg-cyan-950/30 p-4">
               <p className="text-xs font-semibold uppercase tracking-wider text-cyan-300">Opening hook</p>
