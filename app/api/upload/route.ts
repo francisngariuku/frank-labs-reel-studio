@@ -7,7 +7,9 @@ import { logError } from '@/lib/utils/logger';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+// Vercel Functions reject request bodies above ~4.5 MB before this route runs.
+// Keep the accepted file size at 4 MiB to leave room for multipart overhead.
+const MAX_FILE_SIZE = 4 * 1024 * 1024;
 const BUCKET = 'reel-assets';
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
 
@@ -59,7 +61,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (file.size > MAX_FILE_SIZE) {
-      return jsonError('File exceeds the 10MB storage limit.', 413);
+      return jsonError('File exceeds the 4MB upload limit. Please choose a smaller file.', 413);
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
