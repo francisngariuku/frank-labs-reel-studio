@@ -497,9 +497,11 @@ export function VideoEditor({
       height = availableHeight;
     }
 
-    // 最小サイズを保証
-    width = Math.max(320, width);
-    height = Math.max(180, height);
+    // Keep the preview inside the available viewport on narrow phones.
+    // The previous 320px minimum plus horizontal padding caused page overflow
+    // on devices narrower than 368px.
+    width = Math.min(Math.max(0, availableWidth), Math.max(0, width));
+    height = width * (9 / 16);
 
     return { width, height };
   }, [windowSize, previewHeight]);
@@ -2320,7 +2322,7 @@ export function VideoEditor({
   };
 
   return (
-    <div className="w-full h-full flex flex-col bg-gradient-to-br from-[#0a0a0a] via-[#1a1a1a] to-[#0d0d0d] text-white relative">
+    <div className="w-full min-w-0 max-w-full h-full flex flex-col overflow-x-hidden bg-gradient-to-br from-[#0a0a0a] via-[#1a1a1a] to-[#0d0d0d] text-white relative">
       {/* オンボーディング */}
       <Onboarding replayKey={onboardingReplayKey} />
 
