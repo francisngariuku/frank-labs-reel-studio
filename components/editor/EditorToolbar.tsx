@@ -69,10 +69,10 @@ export function EditorToolbar({
     Number.isInteger(rate) ? `${rate}x` : `${rate.toString().replace(/\.?0+$/, '')}x`;
 
   return (
-    <div className="flex items-center justify-between px-6 py-4 bg-[rgba(0,0,0,0.6)] backdrop-blur-xl border-b border-[rgba(255,255,255,0.1)]">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-6 sm:py-4 bg-[rgba(0,0,0,0.6)] backdrop-blur-xl border-b border-[rgba(255,255,255,0.1)]">
       {/* 左側: 元に戻す、やり直し、再生コントロール */}
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={onUndo}
             disabled={!canUndo}
@@ -142,7 +142,7 @@ export function EditorToolbar({
       </div>
 
       {/* 右側: 同期警告、トップに戻る、下書き保存、エクスポート */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         {showSyncWarning && (
           <div className="flex items-center gap-2 px-4 py-2 bg-red-500/20 border border-red-500/40 rounded-lg">
             <span className="text-red-400 text-sm">{t('toolbar.syncWarning')}</span>
