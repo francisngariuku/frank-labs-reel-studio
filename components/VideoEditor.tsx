@@ -4,6 +4,7 @@ import { debug, warn, logError } from '@/lib/utils/logger.client';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { uploadFile } from '@/lib/utils/uploadFile';
 import { Player, PlayerRef } from '@remotion/player';
 import { VideoClip, Subtitle } from '@/src/types';
 import { ProductVideo } from '@/src/ProductVideo';
@@ -1601,14 +1602,7 @@ export function VideoEditor({
       try {
         const urls: string[] = [];
         for (const file of files) {
-          const fd = new FormData();
-          fd.append('file', file);
-          const res = await fetch('/api/upload', { method: 'POST', body: fd });
-          if (!res.ok) {
-            const body = await res.json().catch(() => ({}));
-            throw new Error(body.error || `Upload failed: ${res.status}`);
-          }
-          const { url } = (await res.json()) as { url: string };
+          const { url } = await uploadFile(file);
           urls.push(url);
         }
 
