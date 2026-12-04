@@ -66,7 +66,7 @@ function PanelShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="absolute right-0 top-0 bottom-0 w-96 bg-[rgba(0,0,0,0.95)] backdrop-blur-xl border-l border-[rgba(255,255,255,0.1)] z-30 shadow-2xl">
+    <div className="absolute right-0 top-0 bottom-0 w-96 max-w-full bg-[rgba(0,0,0,0.95)] backdrop-blur-xl border-l border-[rgba(255,255,255,0.1)] z-30 shadow-2xl">
       <div className="p-6 h-full overflow-y-auto">
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-xl font-bold">{title}</h3>
